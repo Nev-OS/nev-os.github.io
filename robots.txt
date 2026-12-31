@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://nevos.soroush-saki.com/sitemap.xml

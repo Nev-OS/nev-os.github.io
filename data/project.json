@@ -1,0 +1,28 @@
+{
+  "name": "NevOS",
+  "tagline": "Freedom you can trust.",
+  "site": "https://nevos.soroush-saki.com",
+  "contact": "nevos.project@gmail.com",
+  "github": "https://github.com/Nev-OS",
+  "status": "Foundation · In development",
+  "releases": [],
+  "mirrors": [],
+  "roadmap": [
+    {"version": "0.0.1", "title": "Foundation build", "state": "Current focus", "description": "First bootable internal image, a documented build process and initial system tests."},
+    {"version": "0.1 Alpha", "title": "A first look at NevOS", "state": "Planned", "description": "A coherent visual identity and desktop direction, with a public preview only after validation."},
+    {"version": "0.2 Alpha", "title": "System refinement", "state": "Planned", "description": "Resource use, reliability, defaults and core system integration."},
+    {"version": "0.3 Alpha", "title": "First Nev applications", "state": "Planned", "description": "Initial project-specific components and an update approach for packages as needed."},
+    {"version": "0.5 Beta", "title": "Installation and everyday use", "state": "Planned", "description": "Installer integration, tested upgrades, documentation and broader compatibility."},
+    {"version": "0.9 RC", "title": "Release candidate", "state": "Planned", "description": "Release readiness, regression testing, security review and recovery validation."},
+    {"version": "1.0 Stable", "title": "The first stable release", "state": "Planned", "description": "A validated public release with support and maintenance policies in place."}
+  ],
+  "ecosystem": [
+    {"name":"NevAI","area":"Intelligence","description":"An intelligent assistant shaped around useful, approachable computing.","state":"Planned integration"},
+    {"name":"Nev Connect","area":"Connectivity","description":"Bring devices together through a consistent and practical experience.","state":"Planned"},
+    {"name":"Nev Office","area":"Productivity","description":"A considered collection of tools for everyday work and creation.","state":"Planned"},
+    {"name":"NevDoc","area":"Documents","description":"A simpler way to work with and organize documents.","state":"Planned"},
+    {"name":"Nev Vault","area":"Privacy","description":"A direction for managing and protecting personal information with care.","state":"Planned"},
+    {"name":"Nev Store","area":"Applications","description":"A straightforward way to discover and manage software.","state":"Planned"},
+    {"name":"Nev Update","area":"Maintenance","description":"A clear, trustworthy experience for keeping the system up to date.","state":"Planned"}
+  ]
+}
