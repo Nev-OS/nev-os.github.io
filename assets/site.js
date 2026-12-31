@@ -52,3 +52,16 @@
     sections.forEach(section => observer.observe(section));
   }
 })();
+
+const menuButton = document.querySelector('[data-menu-toggle]');
+const menuPanel = document.querySelector('#primary-nav');
+if (menuButton && menuPanel) {
+  menuButton.addEventListener('click', () => {
+    if (menuPanel.classList.contains('open') && document.activeElement === menuButton) menuPanel.querySelector('a')?.focus();
+  });
+  const dismissOutside = event => {
+    if (menuPanel.classList.contains('open') && !event.target.closest('.site-header')) menuButton.click();
+  };
+  document.addEventListener('click', dismissOutside);
+  document.addEventListener('focusin', dismissOutside);
+}
