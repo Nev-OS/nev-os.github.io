@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the static NevOS website. Python 3 standard library only."""
+"""Build NevOS's static website using only Python's standard library."""
 import json
 from pathlib import Path
 from html import escape as e
@@ -8,144 +8,111 @@ ROOT = Path(__file__).resolve().parents[1]
 P = json.loads((ROOT / "data/project.json").read_text())
 SITE, GIT, MAIL = P["site"], P["github"], P["contact"]
 pages = {}
-nav = [("experience","Experience"), ("ecosystem","Ecosystem"), ("development","Development"), ("support","Support")]
-# Section owner and a useful next step for every permanent URL.
-routes = {
-    "experience": ("", "Explore the planned apps", "/ecosystem/"),
-    "ecosystem": ("", "See the release plan", "/development/#roadmap"),
-    "development": ("", "Find ways to contribute", "/community/#contribute"),
-    "support": ("", "Contact the project", "/community/#contact"),
-    "docs": ("support", "Browse release information", "/download/"),
-    "security": ("support", "Check release verification", "/download/#verify"),
-    "infrastructure": ("development", "View mirror availability", "/download/#mirrors"),
-    "download": ("", "Follow development on GitHub", GIT),
-    "community": ("support", "Learn about NevOS", "/about/"),
-    "about": ("experience", "Discuss a partnership", "/community/#partners"),
-}
-
-def trail(slug,title):
-    parent = routes[slug][0]
-    middle = f'<a href="/{parent}/">{dict(nav)[parent]}</a> / ' if parent else ''
-    return f'<nav class="wrap trail" aria-label="Breadcrumb"><a href="/">Home</a> / {middle}<span aria-current="page">{e(title)}</span></nav>'
-
-def onward(slug):
-    _,label,url=routes[slug]
-    return '<nav class="wrap onward" aria-label="Continue exploring">'+link(url,label,arrow="→")+link("#main","Back to top",arrow="↑")+'</nav>'
-
-def logo():
-    return '<a class="brand" href="/" aria-label="NevOS home"><img class="brand-dark" src="/assets/logo-horizon.svg" alt="NevOS" width="154" height="53"><img class="brand-light" src="/assets/logo-white.svg" alt="NevOS" width="154" height="53"></a>'
-
-def link(path, text, cls="link", arrow="↗"):
-    return f'<a class="{cls}" href="{e(path)}">{e(text)}' + (f' <span aria-hidden="true">{arrow}</span>' if arrow else '') + '</a>'
-
-def btn(path, text, secondary=False, arrow="↗"):
-    return link(path, text, "btn secondary" if secondary else "btn primary", arrow)
-
+nav = [("discover","Discover"), ("support","Support"), ("about","About")]
+parents = {"docs":"support","security":"support","infrastructure":"support","development":"about","community":"about","experience":"discover","ecosystem":"discover"}
+labels = {"discover":"Discover","support":"Support","about":"About"}
+def link(path, text, cls="link", arrow="→"):
+    return f'<a class="{cls}" href="{e(path)}">{e(text)}'+(f' <span aria-hidden="true">{arrow}</span>' if arrow else '')+'</a>'
+def btn(path, text, secondary=False, arrow="→"):
+    return link(path,text,"btn secondary" if secondary else "btn primary",arrow)
 def state(text, kind="planned"):
     return f'<span class="state {kind}">{e(text)}</span>'
-
+def logo():
+    return '<a class="brand" href="/" aria-label="NevOS home"><img class="brand-dark" src="/assets/logo-horizon.svg" alt="NevOS" width="154" height="53"><img class="brand-light" src="/assets/logo-white.svg" alt="NevOS" width="154" height="53"></a>'
 def header(active):
-    items = "".join(f'<a href="/{slug}/"'+(' aria-current="page"' if slug==active else ' aria-current="location"' if slug==routes.get(active,('',))[0] else '')+f'>{name}</a>' for slug,name in nav)
+    items="".join(f'<a href="/{slug}/"'+(' aria-current="page"' if slug==active else ' aria-current="location"' if slug==parents.get(active) else '')+f'>{name}</a>' for slug,name in nav)
     return f'''<a href="#main" class="skip">Skip to content</a>
-<header class="site-header{' home-header' if active == '' else ''}"><div class="wrap header-row">
-{logo()}<nav class="nav" id="primary-nav" aria-label="Main navigation">{items}</nav>
-<div class="header-actions"><button class="theme-btn" type="button" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme">☾</button>
-<a class="btn primary small-btn" href="/download/"{' aria-current="page"' if active=='download' else ''}>{'Download ↓' if P['releases'] else 'Releases'}</a>
+<header class="site-header"><div class="wrap header-row">{logo()}
+<nav class="nav" id="primary-nav" aria-label="Main navigation">{items}</nav>
+<div class="header-actions"><button class="theme-btn" type="button" data-theme-toggle aria-label="Switch appearance" title="Switch appearance"><span aria-hidden="true">☾</span></button>
+<a class="btn primary small-btn" href="/download/"{' aria-current="page"' if active=='download' else ''}>Download <span aria-hidden="true">↓</span></a>
 <button class="menu-btn" type="button" data-menu-toggle aria-controls="primary-nav" aria-expanded="false" aria-label="Open menu">☰</button></div></div></header>'''
-
 def footer():
-    groups = [
-        ("Explore",[("/experience/","Experience"),("/ecosystem/","Ecosystem"),("/about/","About NevOS"),("/download/","Download"),("/development/#roadmap","Roadmap")]),
-        ("Resources",[("/support/","Support"),("/docs/","Documentation"),("/docs/#requirements","System requirements"),("/docs/#installation","Installation"),("/download/#notes","Release notes"),("/download/#verify","Verify downloads")]),
-        ("Project",[("/community/","Community"),("/development/#contribute","Contribute"),("/community/#partners","Partners & sponsors"),("/community/#donate","Donate"),("mailto:"+MAIL,"Contact")]),
-        ("Trust & infrastructure",[("/security/","Security"),("/security/#privacy","Privacy"),("/security/#licenses","Licenses"),("/infrastructure/","Infrastructure"),("/download/#mirrors","Mirror network"),("/infrastructure/#status","Service status")])
+    groups=[
+        ("Product",[("/discover/#experience","Experience"),("/discover/#trust","Security & privacy"),("/discover/#compatibility","Compatibility"),("/discover/#ecosystem","Nev ecosystem"),("/download/","Download")]),
+        ("Resources",[("/support/","Support"),("/docs/","Documentation"),("/docs/#requirements","Requirements"),("/security/#report","Report a vulnerability"),("/download/#verify","Verify downloads")]),
+        ("Project",[("/about/","About"),("/development/#roadmap","Roadmap"),("/development/","Development"),("/community/#contribute","Contribute"),("/community/#partners","Partners"),("/community/#donate","Support the project")]),
+        ("Information",[("/security/#privacy","Privacy"),("/security/#licenses","Licenses & attribution"),("/infrastructure/","Infrastructure"),("/download/#mirrors","Mirrors"),("/infrastructure/#status","Service status"),("mailto:"+MAIL,"Contact")])
     ]
-    cols = "".join('<div class="footcol"><strong>'+name+'</strong>'+''.join(f'<a href="{e(url)}">{e(label)}</a>' for url,label in entries)+'</div>' for name,entries in groups)
-    return f'''<footer class="footer"><div class="wrap"><div class="footer-grid"><div class="footer-brand">{logo()}<p>Freedom you can trust.</p>{link(GIT,"NevOS on GitHub")}</div>{cols}</div><div class="footer-bottom"><span>© 2026 NevOS. An independent project founded by <a href="https://www.soroush-saki.com/">Soroush Saki</a>.</span><span>Project in development · <a href="/security/#privacy">Privacy</a></span></div></div></footer>'''
-
-def page(slug, title, description, body):
-    if slug:
-        body = trail(slug,title) + body + onward(slug)
-    canonical = SITE + ("/" + slug + "/" if slug else "/")
-    headline = "NevOS — Freedom you can trust." if not slug else title + " — NevOS"
-    doc = f'''<!doctype html>
+    cols="".join('<div class="footcol"><h2>'+name+'</h2>'+''.join(f'<a href="{e(url)}">{e(label)}</a>' for url,label in entries)+'</div>' for name,entries in groups)
+    return f'''<footer class="footer"><div class="wrap"><div class="footer-grid"><div class="footer-brand">{logo()}<p>Freedom you can trust.</p>{link(GIT,"GitHub",arrow="↗")}</div>{cols}</div><div class="footer-bottom"><span>© 2027 NevOS · Founded by <a href="https://www.soroush-saki.com/">Soroush Saki</a></span><span><a href="/security/#privacy">Privacy</a> <span aria-hidden="true">·</span> <a href="/security/#licenses">Licenses</a></span></div></div></footer>'''
+def trail(slug,title):
+    if slug not in parents: return ""
+    parent=parents[slug]
+    return f'<nav class="wrap trail" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/{parent}/">{labels[parent]}</a><span aria-hidden="true">/</span><span aria-current="page">{e(title)}</span></nav>'
+def document(slug,title,description,body,canonical=None,index=True):
+    canonical=canonical or SITE+("/"+slug+"/" if slug else "/")
+    headline="NevOS — Freedom you can trust." if not slug else f"{title} — NevOS"
+    return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{e(headline)}</title><meta name="description" content="{e(description)}"><meta name="theme-color" content="#e8f0f5">
-<link rel="canonical" href="{canonical}"><meta property="og:type" content="website"><meta property="og:title" content="{e(headline)}"><meta property="og:description" content="{e(description)}"><meta property="og:url" content="{canonical}"><meta property="og:image" content="{SITE}/assets/horizon-wallpaper.webp"><meta name="twitter:card" content="summary_large_image">
+<title>{e(headline)}</title><meta name="description" content="{e(description)}"><meta name="theme-color" content="#edf3f7">
+{'<meta name="robots" content="noindex,follow">' if not index else ''}
+<link rel="canonical" href="{e(canonical)}"><meta property="og:type" content="website"><meta property="og:title" content="{e(headline)}"><meta property="og:description" content="{e(description)}"><meta property="og:url" content="{e(canonical)}"><meta property="og:image" content="{SITE}/assets/horizon-wallpaper.webp"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="/assets/symbol-horizon.svg"><link rel="preload" as="font" href="/assets/dm-sans-regular.woff" type="font/woff" crossorigin><link rel="stylesheet" href="/assets/site.css"><script defer src="/assets/site.js"></script>
-</head><body>{header(slug)}<main id="main">{body}</main>{footer()}</body></html>'''
-    location = ROOT / slug / "index.html"
+</head><body>{header(slug)}<main id="main">{trail(slug,title)}{body}</main>{footer()}</body></html>'''
+def page(slug,title,description,body,canonical=None,index=True):
+    location=ROOT/slug/"index.html"
     location.parent.mkdir(parents=True, exist_ok=True)
-    location.write_text(doc)
-    pages[slug] = canonical
-
+    location.write_text(document(slug,title,description,body,canonical,index))
+    if index: pages[slug]=SITE+("/"+slug+"/" if slug else "/")
 def pagehero(label,title,desc,art=False,actions=""):
-    return f'<section class="page-hero{" art" if art else ""}"><div class="wrap"><p class="eyebrow">{e(label)}</p><h1>{e(title)}</h1><p class="lead">{e(desc)}</p>{f"<div class=hero-links>{actions}</div>" if actions else ""}</div></section>'
-
+    return f'<section class="page-hero{" art" if art else ""}"><div class="wrap"><p class="kicker">{e(label)}</p><h1>{e(title)}</h1><p class="lead">{e(desc)}</p>{f"<div class=hero-links>{actions}</div>" if actions else ""}</div></section>'
 def section(id,title,body):
     return f'<section id="{id}"><h2>{e(title)}</h2>{body}</section>'
-
 def article(sections):
-    return '<div class="content"><div class="wrap content-layout"><nav class="side-nav" aria-label="On this page"><strong>On this page</strong>' + "".join(f'<a href="#{sid}">{e(title)}</a>' for sid,title,_ in sections) + '</nav><div class="prose">' + "".join(section(*s) for s in sections) + '</div></div></div>'
-
+    return '<div class="content"><div class="wrap content-layout"><nav class="side-nav" aria-label="On this page"><strong>On this page</strong>'+''.join(f'<a href="#{sid}">{e(title)}</a>' for sid,title,_ in sections)+'</nav><div class="prose">'+''.join(section(*s) for s in sections)+'</div></div></div>'
 def notice(text):
     return f'<aside class="notice">{text}</aside>'
-
 def faq(items):
-    return "".join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in items)
-
-def values():
-    return '''<div class="values">
-<article class="value"><div class="value-kicker"><span class="small">Freedom</span></div><h3>Make it yours.</h3><p>Computing should belong to everyone. Our aim is a free operating system with no paid feature tiers, built to let you choose how you work.</p></article>
-<article class="value"><div class="value-kicker"><span class="small">Trust</span></div><h3>Confidence, by design.</h3><p>Reliability, security and privacy are development priorities. We intend to earn trust with clear documentation, testing and verifiable releases.</p></article>
-<article class="value"><div class="value-kicker"><span class="small">Simplicity</span></div><h3>Less between you and what matters.</h3><p>A clean, considered desktop direction, focused on useful defaults and a responsive experience without unnecessary complexity.</p></article></div>'''
-
-def product(p):
-    return f'<article class="card product-card"><p class="product-symbol">{e(p["area"])}</p><h3>{e(p["name"])}</h3><p>{e(p["description"])}</p>{state(p["state"])}</article>'
-
+    return ''.join(f'<details><summary>{e(q)}</summary><p>{e(a)}</p></details>' for q,a in items)
 def roadmap(items):
-    return '<ol class="timeline">' + ''.join(f'<li class="{"current" if r["state"]=="Current focus" else ""}"><span class="version">{e(r["version"])}</span><div><strong>{e(r["title"])}</strong><p>{e(r["description"])}</p>{state(r["state"],"pending" if r["state"]=="Current focus" else "planned")}</div></li>' for r in items) + '</ol>'
-
+    return '<ol class="timeline">'+''.join(f'<li class="{"current" if r["state"]=="Current focus" else ""}"><span class="version">{e(r["version"])}</span><div><strong>{e(r["title"])}</strong><p>{e(r["description"])}</p>{state(r["state"],"pending" if r["state"]=="Current focus" else "planned")}</div></li>' for r in items)+'</ol>'
+def photo(name,alt,cls="",priority=False):
+    return f'<img class="photo {cls}" src="/assets/{name}.webp" alt="{e(alt)}" {"fetchpriority=high" if priority else "loading=lazy"} decoding="async" width="1600" height="900">'
+def tile(href,title,copy):
+    return f'<a class="topic" href="{e(href)}"><div><h3>{e(title)}</h3><p>{e(copy)}</p></div><span class="arrow" aria-hidden="true">→</span></a>'
 def cta(title,copy,actions):
-    return f'<section class="cta"><div class="wrap"><h2>{e(title)}</h2><p>{e(copy)}</p><div class="cta-actions">{actions}</div></div></section>'
+    return f'<section class="final-cta"><div class="wrap"><h2>{e(title)}</h2><p>{e(copy)}</p><div class="hero-links">{actions}</div></div></section>'
+def chapters(items):
+    return '<nav class="chapter-nav" aria-label="Explore this page"><div class="wrap">'+''.join(f'<a href="#{i}">{e(t)}</a>' for i,t in items)+'</div></nav>'
 
-home=f'''<section class="home-hero hero" aria-labelledby="headline">
-<div class="hero-image" aria-hidden="true"></div>
-<div class="hero-copy"><h1 id="headline">Freedom you<br> can trust.</h1>
-<p class="hero-sub">NevOS is an independent Linux desktop in development. Free to use, with the freedom to make it yours.</p>
-<div class="hero-actions">{btn("#experience","Explore NevOS",arrow="↓")}</div></div></section>
-<section class="section" id="experience"><div class="wrap">
-<p class="eyebrow">The desktop experience</p>
-<div class="intro-grid"><h2>Start simple.<br>Make it yours.</h2>
-<div><p class="copy">Picture opening your laptop to a quiet workspace. The apps you use most are easy to reach. You can change the layout, choose your tools and keep the rest out of sight.</p>
-<p>{link("/experience/","Explore our design goals",arrow="→")}</p></div></div>
-{values()}</div></section>
-<section class="band section"><div class="wrap intro-grid"><div><p class="eyebrow">Planned applications</p><h2>From phone<br>to desktop.</h2></div>
-<div><p class="copy">Take a photo on your phone and bring it to your desktop. That’s one of the everyday tasks we want to simplify with Nev Connect, part of a family of apps planned for NevOS.</p>
-<p>{link("/ecosystem/","Meet the planned apps",arrow="→")}</p></div></div></section>
-<section class="section"><div class="wrap intro-grid"><div><p class="eyebrow">Development</p><h2>When can I try it?</h2></div>
-<div><p class="copy">Our first milestone is an internal build that boots. Once a preview passes testing, we’ll publish the image, verification steps and known issues together. There’s no public download yet.</p>
-<p>{btn("/development/#roadmap","View the roadmap",arrow="→")}</p></div></div></section>'''
-page("", "Home", "NevOS is an independent Linux operating system project in development, built around freedom, trust and a considered experience.", home)
+# Public entry points: product narrative, then four clear paths.
+home=f'''<section class="home-hero" aria-labelledby="headline">
+{photo("horizon-wallpaper","A swallow flying above a quiet mountain lake at dawn","hero-photo",True)}
+<div class="wrap hero-inner"><div class="hero-copy"><h1 id="headline">Freedom you<br>can trust.</h1><p>An independent Linux desktop in development, with a commitment to free and open-source computing.</p><div class="hero-links">{btn("/discover/","Discover NevOS")}{link("/download/","Release information")}</div></div></div>
+<div class="hero-bottom wrap"><a href="#experience" aria-label="Explore the desktop experience">Scroll to explore <span aria-hidden="true">↓</span></a></div></section>
+<section id="experience" class="section">
+<div class="wrap"><div class="intro-split"><h2>Beautifully simple.</h2><p>A thoughtful desktop, with a distinct visual identity and only what you need. Choose your own apps, keep your workspace familiar, and make room for the things that matter.</p></div>
+<figure class="editorial-image">{photo("workspace","A quiet laptop workspace looking out onto a mountain lake")}</figure>
+<div class="after-image"><p>Consistent by design. Flexible where it matters.</p>{link("/discover/#experience","Explore the experience")}</div></div></section>
+<section class="section calm"><div class="wrap split-feature"><div class="split-copy"><h2>Power without waste.</h2><p>Our goal is a responsive, capable desktop that makes deliberate use of your hardware. Performance modes will let you choose the balance that works for you.</p>{link("/discover/#performance","Performance & efficiency")}</div>{photo("flow","A winding blue-green river flowing through a mountain valley","square-photo")}</div></section>
+<section class="shadow-panel" aria-labelledby="trust-heading">
+{photo("shadow","A dark swallow in flight over a lake at night","shadow-photo")}
+<div class="wrap shadow-inner"><div><h2 id="trust-heading">Your data.<br>Your freedom.</h2><p>Privacy is a right. We are designing NevOS around user control, a dependable foundation and optional advanced privacy tools.</p>{link("/discover/#trust","Explore trust & privacy","light-link")}</div></div></section>
+<section class="section"><div class="wrap"><div class="intro-split"><h2>One OS.<br>More possibilities.</h2><p>Bring your favorite tools and devices into one familiar experience. Our plans include compatible Windows and Android apps, a local assistant, and seamless device connectivity.</p></div><div class="feature-links">
+{tile("/discover/#compatibility","Work across platforms","Explore our planned Windows and Android compatibility.")}
+{tile("/discover/#nevai","Meet NevAI","A small, offline assistant for everyday system tasks.")}
+{tile("/discover/#connect","Nev Connect","Keep your phone and desktop connected.")}</div></div></section>
+<section class="journey-panel"><div class="wrap journey-copy"><div><h2>Every journey has<br>a beginning.</h2><p>NevOS is still taking shape. We are preparing the foundation for a tested public preview; no installation image is available yet.</p><div class="hero-links">{btn("/download/","Release information")}{link("/about/#progress","Follow our progress")}</div></div></div>{photo("flight","Swallows soaring over an open coastal horizon at dawn","journey-photo")}</section>'''
+page("","Home","NevOS is an independent Linux desktop project in development, built around freedom, trust and a considered experience.",home)
 
-experience=f'''{pagehero("Experience","Your space. Your freedom.","A desktop direction inspired by the quiet confidence of nature — clean, approachable and yours to shape.",True,btn("/development/#roadmap","Follow the roadmap"))}
-<section class="section"><div class="wrap"><div class="intro-grid"><div><p class="eyebrow">Experience goals</p><h2>Less noise.<br>More possibility.</h2></div><p class="copy">NevOS is designed around the person using it. We want an environment that feels considered and accessible without taking control away from you. These are design goals, not features of an available release.</p></div></div></section>
-<section class="section compact band"><div class="wrap"><div class="section-head"><div><h2>What we are working toward.</h2><p class="copy">Each capability will be evaluated and documented as development progresses.</p></div></div><div class="grid">
-{''.join(f'<article class="card"><h3>{e(title)}</h3><p>{e(desc)}</p>{state("Design goal")}</article>' for title,desc in [
-("A considered desktop","A cohesive visual identity, straightforward navigation and useful defaults."),
-("Responsive everyday use","Resource-conscious configuration and performance testing on realistic hardware."),
-("Security and privacy","Reviewable configurations, trusted updates and clear controls."),
-("Personal expression","A consistent light and dark visual language with room for customization."),
-("Accessible computing","Keyboard access, readable interfaces and inclusive design as ongoing priorities."),
-("A dependable foundation","A documented build process, deliberate release checks and clear known issues.")])}
-</div></div></section>
-<section class="section"><div class="wrap intro-grid"><div><p class="eyebrow" id="requirements">Compatibility</p><h2>Designed with real hardware in mind.</h2></div><div><p class="copy">Hardware requirements and performance figures will be published after testing. No minimum specification or performance guarantee has been established yet.</p><p style="margin-top:20px">{link("/docs/#requirements","Read system requirements")}</p></div></div></section>'''
-page("experience","Experience","Explore the design goals, visual identity, accessibility and desktop experience of NevOS.",experience)
+discover=f'''<section class="discover-hero"><div class="wrap intro-split"><h1>A different kind<br>of desktop.</h1><div><p class="lead">A considered experience, built around people rather than technical complexity.</p><p class="status-text">NevOS is in development. The capabilities below describe our product goals, not a released system.</p></div></div><div class="wrap discover-hero-image">{photo("workspace","A light-filled, uncluttered workspace overlooking nature","",True)}</div></section>
+{chapters([("experience","Experience"),("trust","Trust & freedom"),("compatibility","Compatibility"),("ecosystem","Nev ecosystem")])}
+<section id="experience" class="section"><div class="wrap"><div class="intro-split"><h2>Thoughtful by design.</h2><p>A recognizably NevOS desktop. Carefully chosen defaults keep the experience clean and consistent, while essential settings and advanced controls remain available.</p></div>
+<div class="text-columns"><article><h3>A familiar place to work.</h3><p>Light and dark appearance, a coherent visual language, useful settings and a workspace that does not need constant rearranging.</p></article><article><h3>Choose what belongs.</h3><p>Essential system tools first. Install the apps you want, whether they are part of the Nev family or third-party software.</p></article><article><h3>Designed for everyone.</h3><p>Readable text, keyboard navigation, contrast and reduced motion are accessibility goals. We aim to support local languages and right-to-left text.</p></article></div></div></section>
+<section id="performance" class="section calm"><div class="wrap split-feature"><div class="split-copy"><h2>Power without waste.</h2><p>Efficiency is not a substitute for capability. We aim to reduce unnecessary background activity and make good use of available hardware without compromising quality.</p><div class="mode-list"><div><strong>Performance</strong><span>Prioritize responsiveness and throughput.</span></div><div><strong>Balanced</strong><span>Everyday work and resource efficiency.</span></div><div><strong>Efficiency</strong><span>Reduce avoidable power and resource use.</span></div></div><p class="small">Proposed modes. Hardware support, defaults and measured results will be validated before release.</p></div>{photo("flow","River flowing between green mountains","square-photo")}</div></section>
+<section id="trust" class="section"><div class="wrap"><div class="intro-split"><h2>Trust is earned.</h2><p>Control over your device and your data should never be a paid feature. Security, privacy and reliability guide the way we are building NevOS.</p></div><div class="text-columns"><article><h3>Protect what matters.</h3><p>Reviewable configurations, trusted updates and encryption options. We aim to limit unnecessary services without compromising essential protections.</p></article><article><h3>Your information is yours.</h3><p>No mandatory cloud account or behavioral tracking by NevOS. Diagnostics and optional network features should be transparent and under your control.</p></article><article><h3>Recover with confidence.</h3><p>Planned system restore points and separate encrypted personal backups, with clear guidance and tested recovery paths.</p></article></div><div class="text-links">{link("/security/","Security & transparency")}{link("/docs/#recovery","Recovery & backup")}</div></div></section>
+<section id="shadow" class="shadow-panel">{photo("shadow","A dark swallow flying through a still night sky","shadow-photo")}<div class="wrap shadow-inner"><div><p class="feature-label">Nev Shadow · concept</p><h2>More privacy.<br>Less exposure.</h2><p>An optional privacy mode, planned around the free Tor network and a private browsing experience. One clear control, no paid subscription.</p><p class="small">System-wide protection requires independent testing. No privacy tool can guarantee complete anonymity.</p>{link("/security/#privacy","Learn about our privacy principles","light-link")}</div></div></section>
+<section id="compatibility" class="section"><div class="wrap"><div class="intro-split"><h2>Keep the tools<br>you know.</h2><p>We want switching to NevOS to feel less limiting. Native Linux apps remain at the center, with planned compatibility for selected Windows and Android applications.</p></div><div class="platforms"><article><div class="platform-mark">Linux</div><h3>Native applications</h3><p>Use compatible Linux software, package tools and your preferred alternatives.</p></article><article><div class="platform-mark">Windows</div><h3>Windows applications</h3><p>Wine is the current compatibility candidate for selected .exe and .msi programs.</p></article><article><div class="platform-mark">Android</div><h3>Android applications</h3><p>Waydroid is a candidate for running compatible Android apps on the desktop, with setup only when needed.</p></article></div><p class="subtle-note">Compatibility will vary by application and hardware. Not every Windows or Android app will work; unsupported services and permissions will be documented.</p></div></section>
+<section id="ecosystem" class="section calm"><div class="wrap"><div class="intro-split"><h2>Made to work<br>together.</h2><p>Our planned family of tools shares a common experience. Use the ones you need; the rest are always your choice.</p></div>
+<div class="ai-feature" id="nevai"><div class="split-copy"><h3>NevAI</h3><p>A lightweight, offline system assistant. Open a small conversation panel, ask it to change a setting or check your system, and stay in control. Sensitive actions require confirmation.</p><p class="small">Planned. No remote AI service required for basic commands.</p></div><div class="ai-concept" aria-label="NevAI interaction concept"><div class="ai-head"><img src="/assets/symbol-horizon.svg" alt="" width="29" height="29"><strong>NevAI</strong><span>—</span></div><div class="ai-body"><div class="bubble user">Enable dark mode.</div><div class="bubble reply">Dark mode enabled.</div><div class="ai-input">Ask NevAI… <span aria-hidden="true">↗</span></div></div><div class="ai-caption">Interaction concept, not a live interface</div></div></div>
+<div class="app-rows"><article id="connect"><h3>Nev Connect</h3><div><p>Share files, synchronize notifications and work across your phone and desktop. Planned as a NevOS-integrated version of KDE Connect, with upstream compatibility preserved.</p><span class="small">Based on KDE Connect · planned</span></div></article><article id="documents"><h3>Documents & productivity</h3><div><p>We plan a Nev-branded document experience based on LibreOffice. Product naming and scope are still being defined.</p><span class="small">NevDoc / Nev Office · naming under consideration</span></div></article><article id="update"><h3>Nev Update</h3><div><p>A clear place to understand security updates and system changes, choose when to install, and know when a restart is needed.</p><span class="small">Planned · update policy under development</span></div></article><article><h3>Nev Vault</h3><div><p>A possible future tool for local protection of personal files. Its scope and implementation have not been defined.</p><span class="small">Early concept</span></div></article></div></div></section>
+{cta("Ready to explore further?","Find out where development stands and how to get an official release when it is ready.",btn("/download/","Release information")+link("/about/","About NevOS","light-link"))}'''
+page("discover","Discover","Explore the planned desktop experience, performance, trust, compatibility and Nev ecosystem.",discover)
 
-ecosystem=f'''{pagehero("Ecosystem","One home. More possibilities.","A family of planned applications built around the same philosophy: practical tools, thoughtful design and user freedom.",True)}
-<section class="section compact"><div class="wrap"><div class="section-head"><div><h2>NevOS comes first.</h2><p class="copy">The operating system foundation is our priority. The applications below represent possible directions, not a feature list for the first release. Their scope and availability depend on development and testing.</p></div></div><div class="grid">{''.join(product(p) for p in P["ecosystem"])}</div></div></section>
-'''
-page("ecosystem","Ecosystem","Discover the planned NevOS family of applications and integrations.",ecosystem)
+# Keep previous public URLs useful, without duplicating the main product narrative.
+page("experience","Experience","The NevOS desktop experience is now part of Discover.",pagehero("Discover","The NevOS experience.","Explore the new home for design, simplicity, performance and accessibility.",actions=btn("/discover/#experience","Explore experience")),SITE+"/discover/",False)
+page("ecosystem","Ecosystem","The planned Nev applications are now in Discover.",pagehero("Discover","The Nev ecosystem.","Discover our plans for NevAI, Nev Connect, productivity and updates.",actions=btn("/discover/#ecosystem","Explore the ecosystem")),SITE+"/discover/",False)
 
 def release_contents():
     if not P["releases"]:
@@ -166,14 +133,17 @@ download_sections=[
 ("mirrors","Mirror network",mirror_contents()+'''<p>We intend to keep the website separate from large installation images and expand the mirror network when real demand and hosting agreements justify it. Mirror synchronization, health checks and possible torrent downloads are planned for later stages.</p>'''),
 ("archive","Version archive",'''<p>Previous public versions will be listed here as they become available. There are currently no archived public images.</p>'''+link("/development/#roadmap","Explore development")),
 ]
-page("download","Download","Official NevOS release, download, verification, mirror and archive information. No public ISO is available yet.",pagehero("Download","Freedom is on the horizon.","The first public release is being prepared. Here you will find official installation images, release notes and verification information when they become available.",True)+article(download_sections))
+page("download","Download","Official NevOS release, download, verification, mirror and archive information. No public ISO is available yet.",pagehero("Download","Your journey starts here.","Official installation images, supported hardware and verification details will appear here once a public release is validated.",True)+article(download_sections))
 
 docs_sections=[
 ("getting-started","Getting started",'''<p>NevOS is an independent distribution project in its early development stage. Follow the project, explore its design goals and wait for an official build before attempting installation. This documentation describes the current project direction and will expand with tested releases.</p>'''+notice("<p><strong>No public ISO is available.</strong> The following sections describe release preparation, not instructions for an existing NevOS image.</p>")),
 ("architecture","Technical architecture",'''<p>The selected technical direction starts with Debian 13 (Trixie), the Linux kernel, KDE Plasma 6 and Wayland. Qt 6 / QML, DEB packages and APT provide the foundation for project-specific desktop configuration and integration.</p><div class="flow" aria-label="System layers"><span>NevOS experience</span><b>→</b><span>KDE Plasma / Qt</span><b>→</b><span>Debian / Linux</span></div><p>Debian Live Build is the selected ISO build system. QEMU/KVM supports development and testing. Calamares is a proposed installer, not yet a confirmed implementation. The intention is a documented, repeatable build process; bit-for-bit reproducibility has not been demonstrated.</p><p>Learn about the upstream projects: <a href="https://www.debian.org/">Debian</a> · <a href="https://kde.org/plasma-desktop/">KDE Plasma</a> · <a href="https://www.kernel.org/">Linux kernel</a>.</p>'''),
 ("requirements","System requirements",'''<p>Minimum and recommended hardware will be published with measured compatibility results. </p><div class="table-wrap"><table><thead><tr><th scope="col">Component</th><th scope="col">Public requirement</th></tr></thead><tbody><tr><th scope="row">Processor and architecture</th><td>Pending validation</td></tr><tr><th scope="row">Memory</th><td>Pending validation</td></tr><tr><th scope="row">Storage</th><td>Pending validation</td></tr><tr><th scope="row">Graphics / firmware</th><td>Pending validation</td></tr><tr><th scope="row">Networking</th><td>Pending validation</td></tr></tbody></table></div>'''),
-("installation","Installation guide",'''<p>A complete guide will cover obtaining an official image, verifying its integrity, creating installation media, booting on supported hardware and installing if the release includes a tested installer. Installation steps and partitioning guidance are not yet published.</p>'''+link("/download/","Official download information")),
-("user-guide","User guide",'''<p>Planned documentation includes desktop navigation, personalization, software management, networking, accessibility, backup, updates and troubleshooting. Instructions will accompany tested features rather than anticipated interfaces.</p>'''),
+("installation","Installation guide",'''<p>A complete guide will cover obtaining an official image, verification, a live session, supported hardware, disk encryption options and installation. We intend to offer a graphical installer based on Calamares if validated, with explicit confirmation before disk changes. Back up important files before any operating-system installation. Dual-boot and migration instructions will be published after testing.</p>'''+link("/download/","Official download information")),
+("user-guide","User guide",'''<p>Planned documentation covers keyboard and display settings, the desktop, app installation, connectivity, accessibility, updates and optional Nev tools. Instructions will accompany tested features rather than anticipated interfaces.</p>'''),
+("recovery","Recovery and backup",'''<p>Our recovery design separates system restore points from backups of personal files. A system restore point can help recover after a problematic change; a separate backup on independent storage is needed to protect against drive failure. Timeshift and Restic are candidates, not confirmed integrations. Supported workflows will be published after real restore tests.</p>'''),
+("troubleshooting","Troubleshooting",'''<p>NevOS has no public installation image yet. If you encounter an issue with this website, use the website issue tracker. Product troubleshooting instructions will accompany supported versions.</p>'''+link(GIT+"/nev-os.github.io/issues","Website issues")),
+
 ("updates","Updates and upgrade guide",'''<p>NevOS will use the upstream package ecosystem as its base and introduce its own signed package repository when there is a real need to distribute project-specific packages. The upgrade workflow, supported channels, key-management policy and recovery instructions will be defined before public updates are offered.</p>'''+link("/development/#packages","Package repository information")),
 ("testing","Testing and compatibility",'''<p>Development testing will cover boot, installation if supported, network connectivity, desktop behavior, resource use, upgrades and recovery. Public test reports should distinguish tested results from configurations not yet verified.</p>'''+link("/development/#release-process","Release process")),
 ("developer-guide","Developer guide",'''<p>The engineering approach is to keep build definitions, configuration, integration code and actual changes in version control. As the build recipe and project code are prepared for publication, developer instructions will describe how to reproduce builds and contribute safely.</p>'''+link("/development/","Development overview")),
@@ -208,7 +178,7 @@ community_sections=[
 page("community","Community","Ways to contribute to NevOS, discuss partnerships and contact the project.",pagehero("Community","Open to possibility.","A project shaped by curiosity, care and the freedom to participate.",True,btn("mailto:"+MAIL,"Get in touch"))+article(community_sections))
 
 security_sections=[
-("security","Security by design",'''<p>Security and reliability guide our development decisions. Project goals include trusted upstream updates, a reviewable system configuration, verifiable release images and documented security limitations. No security certification or independent audit is claimed.</p>'''),
+("security","Security by design",'''<p>Security and reliability guide development decisions. Goals include reduced unnecessary services, encryption options, trusted upstream updates, clear permissions and verifiable release images. Nev Shadow is a proposed free Tor-based privacy feature; it cannot guarantee anonymity. No security certification or independent audit is claimed.</p>'''),
 ("report","Report a vulnerability",f'''<p>If you identify a potential security problem in NevOS or its public infrastructure, contact <a href="mailto:{MAIL}?subject=NevOS%20security%20report">{MAIL}</a> with a brief description, affected component and reproduction information. Avoid public issue trackers for sensitive details. Do not send passwords, personal information or other secrets.</p>{notice("<p>This is the general project contact. A dedicated coordinated vulnerability disclosure process and encrypted reporting channel are planned; no response-time SLA is in place yet.</p>")}'''),
 ("advisories","Security advisories",'''<p>There are no public NevOS product security advisories published at this stage. This does not imply the absence of vulnerabilities. As supported releases become available, relevant advisories and remediation guidance will be published here.</p>'''),
 ("verification","Release integrity",'''<p>Public images should be distributed with SHA256 checksums, digital signatures and documented verification steps. Release fingerprints will be available from the official website once the signing process is established.</p>'''+link("/download/#verify","Verification guidance")),
@@ -225,28 +195,42 @@ infra_sections=[
 ]
 page("infrastructure","Infrastructure","NevOS distribution architecture, ISO hosting, mirror plans, package repository and manual service status.",pagehero("Infrastructure","A dependable path to you.","A straightforward approach to downloads, packages and infrastructure that can grow with the project.")+article(infra_sections))
 
-about=f'''{pagehero("About NevOS","A new horizon.","Freedom and reliability belong together. NevOS is an independent Linux distribution project shaped around that idea.",True)}
-<section class="section"><div class="wrap"><div class="intro-grid"><div><p class="eyebrow">Our mission</p><h2>Build trust.<br>Protect freedom.</h2></div><p class="copy">We believe technology should help people do what matters without taking away control or access. NevOS aims to create an approachable, consistent operating system with security, reliability, accessibility and free access at its heart. We aim to contribute back to the open-source communities that make it possible.</p></div></div></section>
-<section class="section compact band"><div class="wrap intro-grid"><div><p class="eyebrow">Our identity</p><h2>Inspired by<br> the natural world.</h2></div><div><p class="copy">The swallow represents freedom and movement. Nev Horizon, our visual palette, reflects the quiet confidence of sky, water and distant mountains. The identity expresses the human experience we hope to build.</p><img src="/assets/symbol-horizon.svg" alt="The NevOS swallow symbol" width="110" height="110" style="margin-top:30px"></div></div></section>
-<section class="section"><div class="wrap intro-grid"><div><h2>Independent.<br>Open in direction.</h2></div><div><p class="copy">NevOS was founded by Soroush Saki as an independent project. It is currently in development, with an aim to grow a sustainable open-source community around a genuine operating system and its future ecosystem.</p><p style="margin-top:23px">{link("https://www.soroush-saki.com/","Meet the founder")} · {link("/community/","Contact the project")}</p></div></div></section>'''
-page("about","About","The mission, independent identity, swallow symbol and philosophy behind NevOS.",about)
 
-support_topics = [
-    ("Can I try NevOS?", "Check download availability and what to expect from the first preview.", "/download/#latest"),
-    ("Will it run on my computer?", "Check the status of hardware testing and minimum requirements.", "/docs/#requirements"),
-    ("How do I install or update?", "See which installation and upgrade instructions are available.", "/docs/#installation"),
-    ("How do I verify a download?", "Find checksum and signature information for official images.", "/download/#verify"),
-    ("Found a security issue?", "Report sensitive concerns privately to the project.", "/security/#report"),
-    ("Want to help?", "Find ways to contribute, report website issues or discuss partnerships.", "/community/"),
+
+about=f'''<section class="page-hero about-hero"><div class="wrap intro-split"><h1>A new horizon.</h1><p class="lead">Freedom and reliability belong together. NevOS is an independent Linux operating system project driven by that idea.</p></div><div class="wrap about-image">{photo("flight","Swallows flying together across a coastal horizon","",True)}</div></section>
+<section class="section"><div class="wrap intro-split"><h2>Build trust.<br>Protect freedom.</h2><div><p class="copy">Technology should adapt to people, not the other way around. NevOS aims to be a coherent, secure and dependable desktop that gives everyone the freedom to choose.</p><p class="copy">Free to use. Open in direction. No paid feature tiers. A project shaped by its users and the communities that make open computing possible.</p></div></div></section>
+<section class="section calm"><div class="wrap split-feature"><div class="split-copy"><h2>The swallow.</h2><p>Our symbol represents movement, independence and the freedom to find a new horizon. The colors of Nev Horizon take their cues from sky, water and distant mountains.</p><p>Founded by <a class="inline-link" href="https://www.soroush-saki.com/">Soroush Saki</a>, NevOS is an independent project with a long-term goal of welcoming contributors around the world.</p></div><div class="brand-art"><img src="/assets/symbol-horizon.svg" alt="NevOS swallow emblem" width="210" height="210"></div></div></section>
+<section id="progress" class="section"><div class="wrap"><div class="intro-split"><h2>Built for the<br>long run.</h2><div><p>We are establishing the build foundation. Our first milestone is a validated internal bootable image, followed by a public preview when it is ready.</p>{link("/development/#roadmap","Full development roadmap")}</div></div><div class="roadmap-preview">{roadmap(P["roadmap"][:3])}</div></div></section>
+<section class="section compact calm"><div class="wrap"><h2 class="medium-title">Open in direction.</h2><div class="feature-links">
+{tile("/docs/#architecture","How NevOS is built","Our selected technical foundation, upstream technologies and build approach.")}
+{tile("/development/","Development","Source code, planned versions, release process and contribution guide.")}
+{tile("/community/","Community & collaboration","Ways to contribute, potential partnerships and project contact.")}
+{tile("/community/#donate","Support the project","Voluntary support; no official donation channel is active yet.")}
+</div></div></section>'''
+page("about","About","Meet the independent NevOS project, its mission, identity and development roadmap.",about)
+
+support_topics=[
+("Getting started","Learn what NevOS is and follow the first release.","/docs/#getting-started","beginner download preview welcome"),
+("System requirements","See hardware and compatibility information.","/docs/#requirements","computer hardware cpu ram storage graphics"),
+("Install & migrate","Preparation, installation and migration from another system.","/docs/#installation","dual boot windows usb install migrate"),
+("Apps & everyday use","Planned guidance for settings, apps, connectivity and accessibility.","/docs/#user-guide","desktop settings application connect wine android"),
+("Updates & recovery","Understand planned updates, recovery points and personal backups.","/docs/#recovery","backup restore rollback update"),
+("Verify a download","Check official verification information before using an image.","/download/#verify","signature sha256 checksum iso verify"),
+("Troubleshooting","Find help with setup and report problems.","/docs/#troubleshooting","error issue problem bug help"),
+("Security & privacy","Read our principles and report vulnerabilities privately.","/security/","vulnerability report security privacy"),
+("Technical documentation","Explore architecture, build and testing plans.","/docs/","developer source Debian KDE Linux"),
+("Infrastructure & service status","Check mirror, package and service availability.","/infrastructure/#status","mirror download status repository network")
 ]
-support = pagehero("Support","How can we help?","Start with a question or browse the documentation.", actions=btn("/docs/","Browse documentation",arrow="→"))
-support += '<section class="section compact"><div class="wrap grid two">' + ''.join(
-    f'<a class="card card-link" href="{url}"><h3>{e(label)} <span aria-hidden="true">→</span></h3><p>{e(summary)}</p></a>'
-    for label,summary,url in support_topics) + '</div></section>'
-page("support","Support","Find NevOS documentation, hardware guidance, release information and contact options.",support)
+support=f'''<section class="support-hero"><div class="wrap"><h1>How can we help?</h1><p class="lead">Find guidance for NevOS, from getting started to technical development.</p><div class="support-search" role="search"><label for="topic-search">Find a topic</label><div class="search-row"><span aria-hidden="true">⌕</span><input id="topic-search" type="search" placeholder="Search help topics" autocomplete="off" aria-describedby="search-status"><button class="clear-search" type="button" hidden>Clear</button></div><p class="small" id="search-status" aria-live="polite">Browse the topics below or type a keyword.</p></div></div></section>
+<section class="section compact"><div class="wrap"><h2 class="medium-title">Browse support</h2><div class="support-topics" id="support-topics">'''
+for title,copy,url,keywords in support_topics:
+    support+=f'<div class="search-item" data-keywords="{e(keywords)}">{tile(url,title,copy)}</div>'
+support+=f'''</div><p id="no-results" hidden>No matching topics. Try a different term or browse <a class="inline-link" href="/docs/">documentation</a>.</p></div></section>
+<section class="section calm"><div class="wrap intro-split"><h2>Still need help?</h2><div><p>For project questions and feedback, contact us directly. Please send security concerns through our private reporting guidance rather than a public issue.</p><div class="hero-links">{btn("mailto:"+MAIL,"Contact NevOS")}{link("/security/#report","Report a security issue")}</div></div></div></section>'''
+page("support","Support","Search NevOS help topics, installation, documentation, security and contact options.",support)
 
-notfound=f'''<section class="page-hero"><div class="wrap"><p class="eyebrow">Page not found</p><h1>Beyond the horizon.</h1><p class="lead">We couldn't find this page. Return home or explore the documentation.</p><div class="hero-links">{btn("/","Back to home")}{btn("/docs/","Documentation",True)}</div></div></section>'''
-(ROOT/"404.html").write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not found — NevOS</title><link rel="stylesheet" href="/assets/site.css"><link rel="icon" href="/assets/symbol-horizon.svg"><script defer src="/assets/site.js"></script></head><body>{header("404")}<main id="main">{notfound}</main>{footer()}</body></html>')
+notfound=pagehero("Page not found","Beyond the horizon.","We couldn't find this page. Return to the homepage or explore the support center.",actions=btn("/","Back to home")+btn("/support/","Support",True))
+(ROOT/"404.html").write_text(document("404","Page not found","This page could not be found.",notfound,index=False))
 (ROOT/"sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{url}</loc></url>\n' for url in pages.values())+'</urlset>\n')
 (ROOT/"robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
-print(f"Built {len(pages)} pages and 404.")
+print(f"Built {len(pages)} indexed pages, 2 legacy routes and 404.")
